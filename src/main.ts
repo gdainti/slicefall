@@ -4,7 +4,7 @@ import { STEP } from './config';
 import { Demo } from './demo';
 import { logoHtml } from './logo';
 import { H, OnlineGame, SINGLE_W, SingleGame, VersusGame } from './games';
-import { clearTouch, pollPadPresses, pressTouchHold, setTouch, setTouchMove, setTouchSpin, setVimKeys, suppressHeldKeys } from './input';
+import { clearTouch, pollPadPresses, pressTouchHold, setTouch, setTouchMove, setTouchSpin, setVimKeys, suppressHeldKeys, VIM_ARROWS } from './input';
 import { COLORS, drawBackground, drawField, setTheme } from './render';
 import { ANON, type Boards, fetchBoards, NAME_MAX, normalizeName, recordGame, startSession, submitScore, type Submitted } from './api';
 import { CODE_LENGTH, type MatchError, MatchSocket, normalizeCode } from './net';
@@ -1136,9 +1136,11 @@ window.addEventListener('keydown', (e) => {
     toggleMute();
     return;
   }
-  const nav = e.code.startsWith('Arrow') && menu.active;
+  // With vim keys on, H J K L are arrows in menus too
+  const code = (settings.vimKeys && VIM_ARROWS[e.code]) || e.code;
+  const nav = code.startsWith('Arrow') && menu.active;
   if (e.repeat && !nav) return;
-  handleKey(e.code);
+  handleKey(code);
 });
 
 window.addEventListener('pointerdown', () => audio.unlock());

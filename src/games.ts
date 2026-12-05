@@ -173,7 +173,7 @@ export class SingleGame {
     ctx.textAlign = 'left';
     // Two columns; with hold on, mute moves down a line to make room for it
     const [move, push, rotate, more] = usingVimKeys()
-      ? ['H L  move', 'J  push', 'Z K  rotate', 'or  arrows  ·  Z X']
+      ? ['H L  move', 'J  push', 'Z X  rotate', 'or  ← → ↓  ·  A D S']
       : ['← →  move', '↓  push', 'Z X  rotate', f.holdEnabled ? 'or  A D S  ·  J K L' : 'or  A D S  ·  J K rotate'];
     const hints = f.holdEnabled
       ? [

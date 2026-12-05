@@ -13,15 +13,23 @@ export const KEYS_SINGLE: KeyMap = {
   hold: ['KeyC', 'ShiftLeft', 'ShiftRight', 'KeyL'],
 };
 
-// Vim keys (a setting, off by default): H L move, J pushes down, K rotates right (as Up does in
-// most falling-block games); Z X still rotate and C / Shift hold. Arrows and A D S keep working.
+// Vim keys (a setting, off by default): H J K L are the arrows, ← ↓ ↑ →. K, like ↑, does nothing
+// during play. Rotation stays on Z X and hold on C / Shift; arrows and A D S keep working.
 export const KEYS_VIM: KeyMap = {
   left: ['ArrowLeft', 'KeyA', 'KeyH'],
   right: ['ArrowRight', 'KeyD', 'KeyL'],
   down: ['ArrowDown', 'KeyS', 'KeyJ'],
   rotL: ['KeyZ'],
-  rotR: ['KeyX', 'KeyK'],
+  rotR: ['KeyX'],
   hold: ['KeyC', 'ShiftLeft', 'ShiftRight'],
+};
+
+/** With vim keys on, the arrow each of H J K L stands for (menus use it to move around). */
+export const VIM_ARROWS: Record<string, string> = {
+  KeyH: 'ArrowLeft',
+  KeyJ: 'ArrowDown',
+  KeyK: 'ArrowUp',
+  KeyL: 'ArrowRight',
 };
 
 let vimKeys = false;
