@@ -27,6 +27,8 @@ export interface Settings {
   rotation: Rotation;
   /** Hold: put the falling piece away for later (online, the host's setting counts) */
   hold: boolean;
+  /** 1 player (Cut and Online): H J K L move, push and rotate in place of J K L's usual roles */
+  vimKeys: boolean;
 }
 
 export type TouchControls = 'drag' | 'buttons';
@@ -58,6 +60,7 @@ const DEFAULT_SETTINGS: Settings = {
   pieces: 'bag',
   rotation: 'free',
   hold: false,
+  vimKeys: false,
 };
 
 function read<T>(key: string): T | null {
@@ -87,6 +90,7 @@ export function loadSettings(): Settings {
   if (!PIECE_ORDERS.includes(s.pieces)) s.pieces = DEFAULT_SETTINGS.pieces;
   if (!ROTATIONS.includes(s.rotation)) s.rotation = DEFAULT_SETTINGS.rotation;
   if (typeof s.hold !== 'boolean') s.hold = DEFAULT_SETTINGS.hold;
+  if (typeof s.vimKeys !== 'boolean') s.vimKeys = DEFAULT_SETTINGS.vimKeys;
   return s;
 }
 

@@ -4,7 +4,7 @@ import { STEP } from './config';
 import { Demo } from './demo';
 import { logoHtml } from './logo';
 import { H, OnlineGame, SINGLE_W, SingleGame, VersusGame } from './games';
-import { clearTouch, pollPadPresses, pressTouchHold, setTouch, setTouchMove, setTouchSpin, suppressHeldKeys } from './input';
+import { clearTouch, pollPadPresses, pressTouchHold, setTouch, setTouchMove, setTouchSpin, setVimKeys, suppressHeldKeys } from './input';
 import { COLORS, drawBackground, drawField, setTheme } from './render';
 import { ANON, type Boards, fetchBoards, NAME_MAX, normalizeName, recordGame, startSession, submitScore, type Submitted } from './api';
 import { CODE_LENGTH, type MatchError, MatchSocket, normalizeCode } from './net';
@@ -39,6 +39,7 @@ const toastEl = document.getElementById('toast')!;
 document.getElementById('version')!.textContent = `v${__APP_VERSION__}`;
 
 const settings = loadSettings();
+setVimKeys(settings.vimKeys);
 audio.setVolumes(settings.sfx, settings.music);
 audio.setMuted(settings.muted);
 const menu = new Menu(overlay, (s) => audio.play(s));
@@ -519,6 +520,17 @@ function showOptions(back: () => void, inGame = false) {
         },
       },
       ...(inGame ? [rotationChoice()] : []),
+      {
+        type: 'choice',
+        label: 'Vim keys',
+        options: ['Off', 'On'],
+        get: () => (settings.vimKeys ? 1 : 0),
+        set: (i) => {
+          settings.vimKeys = i === 1;
+          setVimKeys(settings.vimKeys);
+          saveSettings(settings);
+        },
+      },
       // The on-screen controls only appear on touch screens, so only they get these settings.
       ...(isCoarse
         ? [
