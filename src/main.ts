@@ -22,7 +22,7 @@ import {
   TABLE_SIZE,
   TOUCH_CONTROLS,
 } from './storage';
-import { Menu, esc, type ChoiceItem } from './ui';
+import { Menu, esc, type ChoiceItem, type Item } from './ui';
 import { ROTATIONS, type Rotation } from './field';
 import { PIECE_ORDERS, type PieceOrder } from './pieces';
 
@@ -366,74 +366,78 @@ function modeScreen(focus?: number) {
   setLayout(SINGLE_W);
   updateTouch();
   startMusic();
-  // Versus and Online also get an Attacks row; switching to or from Cut rebuilds the screen
+  // Versus and Online also get an Attacks row, and Cut and Online a Vim keys row (the 1-player keys);
+  // switching mode rebuilds the screen when the rows change
   const versus = settings.mode !== 'cut';
+  const vim = hasVimKeys(settings.mode);
+  const items: Item[] = [
+    {
+      type: 'choice',
+      label: 'Mode',
+      options: MODES.map((m) => MODE_NAMES[m]),
+      get: () => MODES.indexOf(settings.mode),
+      set: (i) => {
+        settings.mode = MODES[i];
+        saveSettings(settings);
+        if ((settings.mode !== 'cut') !== versus || hasVimKeys(settings.mode) !== vim) modeScreen(0);
+      },
+    },
+    ...(versus
+      ? [
+          {
+            type: 'choice' as const,
+            label: 'Attacks',
+            options: ['On', 'Off'],
+            get: () => (settings.attacks ? 0 : 1),
+            set: (i: number) => {
+              settings.attacks = i === 0;
+              saveSettings(settings);
+            },
+          },
+        ]
+      : []),
+    {
+      type: 'choice',
+      label: 'Pieces',
+      options: PIECE_ORDERS.map((o) => PIECE_ORDER_NAMES[o]),
+      get: () => PIECE_ORDERS.indexOf(settings.pieces),
+      set: (i) => {
+        settings.pieces = PIECE_ORDERS[i];
+        saveSettings(settings);
+      },
+    },
+    rotationChoice(),
+    ...(vim ? [vimKeysChoice()] : []),
+    {
+      type: 'choice',
+      label: 'Hold',
+      options: ['Off', 'On'],
+      get: () => (settings.hold ? 1 : 0),
+      set: (i) => {
+        settings.hold = i === 1;
+        saveSettings(settings);
+      },
+    },
+    {
+      type: 'choice',
+      label: 'Music',
+      options: [...TRACKS.map((t) => t.name), 'Off'],
+      get: () => (settings.track < 0 ? TRACKS.length : settings.track),
+      set: (i) => {
+        settings.track = i >= TRACKS.length ? -1 : i;
+        saveSettings(settings);
+        startMusic();
+      },
+    },
+    { type: 'button', label: 'Start', action: () => (settings.mode === 'online' ? showOnline() : startGame()), primary: true },
+  ];
   menu.show({
     title: 'Game type',
     // The subtitle takes the row Back used to have, so Start still lands under the mouse after clicking Play
     subtitle: 'Pick a mode and some music.',
     className: 'pinned',
-    items: [
-      {
-        type: 'choice',
-        label: 'Mode',
-        options: MODES.map((m) => MODE_NAMES[m]),
-        get: () => MODES.indexOf(settings.mode),
-        set: (i) => {
-          settings.mode = MODES[i];
-          saveSettings(settings);
-          if ((settings.mode !== 'cut') !== versus) modeScreen(0);
-        },
-      },
-      ...(versus
-        ? [
-            {
-              type: 'choice' as const,
-              label: 'Attacks',
-              options: ['On', 'Off'],
-              get: () => (settings.attacks ? 0 : 1),
-              set: (i: number) => {
-                settings.attacks = i === 0;
-                saveSettings(settings);
-              },
-            },
-          ]
-        : []),
-      {
-        type: 'choice',
-        label: 'Pieces',
-        options: PIECE_ORDERS.map((o) => PIECE_ORDER_NAMES[o]),
-        get: () => PIECE_ORDERS.indexOf(settings.pieces),
-        set: (i) => {
-          settings.pieces = PIECE_ORDERS[i];
-          saveSettings(settings);
-        },
-      },
-      rotationChoice(),
-      {
-        type: 'choice',
-        label: 'Hold',
-        options: ['Off', 'On'],
-        get: () => (settings.hold ? 1 : 0),
-        set: (i) => {
-          settings.hold = i === 1;
-          saveSettings(settings);
-        },
-      },
-      {
-        type: 'choice',
-        label: 'Music',
-        options: [...TRACKS.map((t) => t.name), 'Off'],
-        get: () => (settings.track < 0 ? TRACKS.length : settings.track),
-        set: (i) => {
-          settings.track = i >= TRACKS.length ? -1 : i;
-          saveSettings(settings);
-          startMusic();
-        },
-      },
-      { type: 'button', label: 'Start', action: () => (settings.mode === 'online' ? showOnline() : startGame()), primary: true },
-    ],
-    initial: focus ?? (versus ? 6 : 5),
+    items,
+    initial: focus ?? items.length - 1,
     html: () => modeInfo(settings.mode),
     onBack: showTitle,
     backButton: true,
@@ -464,7 +468,27 @@ function rotationChoice(): ChoiceItem {
   };
 }
 
-/** `inGame`: opened from the pause menu, so it also offers Rotation for the game going on. */
+/** Vim keys change the 1-player keys (Cut and Online), and only keyboards have them. */
+function hasVimKeys(mode: GameMode): boolean {
+  return mode !== 'versus' && !isCoarse;
+}
+
+/** Vim keys on or off, for the game being played too (the controls read the setting every step). */
+function vimKeysChoice(): ChoiceItem {
+  return {
+    type: 'choice',
+    label: 'Vim keys',
+    options: ['Off', 'On'],
+    get: () => (settings.vimKeys ? 1 : 0),
+    set: (i) => {
+      settings.vimKeys = i === 1;
+      setVimKeys(settings.vimKeys);
+      saveSettings(settings);
+    },
+  };
+}
+
+/** `inGame`: opened from the pause menu, so it also offers Rotation (and Vim keys) for the game going on. */
 function showOptions(back: () => void, inGame = false) {
   menu.show({
     title: 'Options',
@@ -520,17 +544,7 @@ function showOptions(back: () => void, inGame = false) {
         },
       },
       ...(inGame ? [rotationChoice()] : []),
-      {
-        type: 'choice',
-        label: 'Vim keys',
-        options: ['Off', 'On'],
-        get: () => (settings.vimKeys ? 1 : 0),
-        set: (i) => {
-          settings.vimKeys = i === 1;
-          setVimKeys(settings.vimKeys);
-          saveSettings(settings);
-        },
-      },
+      ...(inGame && game?.type !== 'versus' && !isCoarse ? [vimKeysChoice()] : []),
       // The on-screen controls only appear on touch screens, so only they get these settings.
       ...(isCoarse
         ? [
