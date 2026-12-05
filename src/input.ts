@@ -13,6 +13,28 @@ export const KEYS_SINGLE: KeyMap = {
   hold: ['KeyC', 'ShiftLeft', 'ShiftRight', 'KeyL'],
 };
 
+// Vim keys (a setting, off by default): H L move, J pushes down, K rotates right (as Up does in
+// most falling-block games); Z X still rotate and C / Shift hold. Arrows and A D S keep working.
+export const KEYS_VIM: KeyMap = {
+  left: ['ArrowLeft', 'KeyA', 'KeyH'],
+  right: ['ArrowRight', 'KeyD', 'KeyL'],
+  down: ['ArrowDown', 'KeyS', 'KeyJ'],
+  rotL: ['KeyZ'],
+  rotR: ['KeyX', 'KeyK'],
+  hold: ['KeyC', 'ShiftLeft', 'ShiftRight'],
+};
+
+let vimKeys = false;
+
+/** Turns vim keys (H J K L) on or off for the 1-player controls (Cut and Online). */
+export function setVimKeys(on: boolean) {
+  vimKeys = on;
+}
+
+export function usingVimKeys(): boolean {
+  return vimKeys;
+}
+
 export const KEYS_P1: KeyMap = {
   left: ['KeyA'],
   right: ['KeyD'],
@@ -173,7 +195,7 @@ export function singleControls(): Controls {
     hold: touchHold,
   };
   touchHold = false;
-  const c = or(or(fromKeys(KEYS_SINGLE), padControls(0)), t);
+  const c = or(or(fromKeys(vimKeys ? KEYS_VIM : KEYS_SINGLE), padControls(0)), t);
   if (touchSpin !== null) c.spin = touchSpin;
   if (touchMove) {
     c.moveX = touchMove.x;

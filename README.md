@@ -340,6 +340,10 @@ Hold puts the falling piece away and brings the next one; with a piece already h
 Once per piece: it can be used again after a piece lands. On touch screens, tap the Hold box.
 Hold is off by default: turn it on with Hold on the mode screen (online, the host's setting counts).
 
+Vim keys (Options → Vim keys, off by default) change the 1-player keys (Cut and Online):
+H L move, J pushes down, K rotates right (Z still rotates left, X right) and C or Shift holds.
+Arrows and A D S keep working. Versus keys don't change.
+
 Hotkeys (all modes; Online has no pause, so there P / Esc / Enter ask whether to leave):
 
 | Key              | Does |

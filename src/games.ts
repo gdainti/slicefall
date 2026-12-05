@@ -1,7 +1,7 @@
 import { audio } from './audio';
 import * as C from './config';
 import { Field, type FieldEvent, NO_CONTROLS, type Rotation } from './field';
-import { singleControls, versusControls } from './input';
+import { singleControls, usingVimKeys, versusControls } from './input';
 import { FieldEncoder, RemoteField, SEND_INTERVAL, type StateMsg } from './online';
 import { MIRROR, type PieceOrder, pieceSequence, seededKinds } from './pieces';
 import { COLORS, FONT, card, drawBackground, drawField, drawHeld, drawPreview, label, value } from './render';
@@ -171,17 +171,17 @@ export class SingleGame {
     ctx.fillStyle = COLORS.dim;
     ctx.font = `600 12px ${FONT}`;
     ctx.textAlign = 'left';
+    // Two columns; with hold on, mute moves down a line to make room for it
+    const [move, push, rotate, more] = usingVimKeys()
+      ? ['H L  move', 'J  push', 'Z K  rotate', 'or  arrows  ·  Z X']
+      : ['← →  move', '↓  push', 'Z X  rotate', f.holdEnabled ? 'or  A D S  ·  J K L' : 'or  A D S  ·  J K rotate'];
     const hints = f.holdEnabled
       ? [
-          ['← →  move', '↓  push'],
-          ['Z X  rotate', 'C  hold'],
-          ['or  A D S  ·  J K L', 'M  mute'],
+          [move, push],
+          [rotate, 'C  hold'],
+          [more, 'M  mute'],
         ]
-      : [
-          ['← →  move', '↓  push'],
-          ['Z X  rotate', 'M  mute'],
-          ['or  A D S  ·  J K rotate'],
-        ];
+      : [[move, push], [rotate, 'M  mute'], [more]];
     hints.forEach(([a, b], i) => {
       ctx.fillText(a, px + 18, 580 + i * 18);
       if (b) ctx.fillText(b, px + 112, 580 + i * 18);
