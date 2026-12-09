@@ -1351,35 +1351,39 @@ function advance(now: number, hidden: boolean) {
 
 // ------------------------------------------------------------------ cursor
 
-/**
- * The mouse position in the window; null when it's outside. Tracked on the window rather than the
- * canvas, since a menu over the canvas would hide the moves made before a game starts.
- */
-let mouseAt: { x: number; y: number } | null = null;
-const trackMouse = (e: PointerEvent) => {
-  if (e.pointerType === 'mouse') mouseAt = { x: e.clientX, y: e.clientY };
-};
-window.addEventListener('pointermove', trackMouse);
-window.addEventListener('pointerdown', trackMouse);
-document.documentElement.addEventListener('pointerleave', () => (mouseAt = null));
+/** One transparent cover per well, kept right above the canvas (so under the HUD and the menus). */
+const covers: HTMLDivElement[] = [];
+let coverKey = '';
 
 /**
  * Hides the mouse cursor while it's over a well where pieces are falling, so it never covers them;
  * it shows again over the side panel, when the game is paused, and once the pieces have fallen out
- * and the game-over popup is up. Checked every
- * frame, since the game can start, pause or end while the mouse stays still.
+ * and the game-over popup is up. Done with a `cursor: none` cover over each such well rather than
+ * from the mouse position, which the page only learns when the mouse moves: it is unknown after a
+ * reload and wrong once the window goes fullscreen, is resized or moves to another monitor. The
+ * browser always knows what is under the cursor. Checked every frame, since the game can start,
+ * pause or end while the mouse stays still.
  */
 function updateCursor() {
-  const rects = mouseAt && state === 'game' && game ? game.liveRects() : [];
-  let hide = false;
-  if (rects.length) {
-    const box = canvas.getBoundingClientRect();
-    const x = (mouseAt!.x - box.left) / cssScale;
-    const y = (mouseAt!.y - box.top) / cssScale;
-    hide = rects.some((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
+  const rects = state === 'game' && game ? game.liveRects() : [];
+  const key = rects.map((r) => `${r.x},${r.y},${r.w},${r.h}`).join(';') + `@${cssScale}`;
+  if (key === coverKey) return;
+  coverKey = key;
+  while (covers.length < rects.length) {
+    const el = document.createElement('div');
+    el.className = 'nocursor';
+    (covers.at(-1) ?? canvas).after(el);
+    covers.push(el);
   }
-  const cursor = hide ? 'none' : '';
-  if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
+  covers.forEach((el, i) => {
+    const r = rects[i];
+    el.hidden = !r;
+    if (!r) return;
+    el.style.left = `${r.x * cssScale}px`;
+    el.style.top = `${r.y * cssScale}px`;
+    el.style.width = `${r.w * cssScale}px`;
+    el.style.height = `${r.h * cssScale}px`;
+  });
 }
 
 function frame(now: number) {
