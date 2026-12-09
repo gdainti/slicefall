@@ -67,6 +67,16 @@ body {
   display: none;
 }
 
+/* Over a well while pieces are falling (see updateCursor) */
+.nocursor {
+  position: absolute;
+  cursor: none;
+}
+
+.nocursor[hidden] {
+  display: none;
+}
+
 /* Retro look (Options → Graphics): four greys, pixel-art blocks, square corners, monospace type */
 :root[data-theme='retro'] {
   --bg: #b3b6a3;
