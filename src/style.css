@@ -378,6 +378,15 @@ body {
   background: var(--accent);
   font-size: calc(var(--s) * 19px);
   letter-spacing: 0.04em;
+  /* Stays in sight at the bottom of a panel too long for the screen (Game type, with all its rows) */
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+}
+
+/* A row brought into sight stops above the Start button stuck to the bottom, not under it */
+.item:not(.primary) {
+  scroll-margin-bottom: calc(var(--s) * 70px);
 }
 
 .item.btn.primary.sel {
@@ -399,6 +408,16 @@ body {
   font-size: calc(var(--s) * 13px);
   text-transform: uppercase;
   letter-spacing: 0.08em;
+}
+
+/* What the setting does, under its label */
+.lbl .note {
+  display: block;
+  margin-top: calc(var(--s) * 2px);
+  font-weight: 600;
+  font-size: calc(var(--s) * 11px);
+  text-transform: none;
+  letter-spacing: 0.02em;
 }
 
 .opts {

@@ -478,6 +478,7 @@ function vimKeysChoice(): ChoiceItem {
   return {
     type: 'choice',
     label: 'Vim keys',
+    note: 'H L move · J down',
     options: ['Off', 'On'],
     get: () => (settings.vimKeys ? 1 : 0),
     set: (i) => {
@@ -488,92 +489,101 @@ function vimKeysChoice(): ChoiceItem {
   };
 }
 
-/** `inGame`: opened from the pause menu, so it also offers Rotation (and Vim keys) for the game going on. */
+/**
+ * The settings that aren't picked for a game on the Game type screen: sound, graphics, touch
+ * controls. `inGame`: opened from the pause menu, so Rotation and Vim keys are here too, for the
+ * game going on.
+ */
+function optionItems(inGame: boolean): Item[] {
+  return [
+    ...(inGame ? [rotationChoice()] : []),
+    ...(inGame && game?.type !== 'versus' && !isCoarse ? [vimKeysChoice()] : []),
+    ...(isCoarse
+      ? [
+          {
+            type: 'choice' as const,
+            label: 'Touch controls',
+            options: ['Joystick', 'Buttons'],
+            get: () => TOUCH_CONTROLS.indexOf(settings.touchControls),
+            set: (i: number) => {
+              settings.touchControls = TOUCH_CONTROLS[i];
+              saveSettings(settings);
+              applyTouchLayout();
+            },
+          },
+          {
+            type: 'choice' as const,
+            label: 'Move with',
+            options: ['Left hand', 'Right hand'],
+            get: () => MOVE_SIDES.indexOf(settings.moveSide),
+            set: (i: number) => {
+              settings.moveSide = MOVE_SIDES[i];
+              saveSettings(settings);
+              applyTouchLayout();
+            },
+          },
+        ]
+      : []),
+    {
+      type: 'choice',
+      label: 'Audio',
+      options: ['On', 'Muted'],
+      get: () => (settings.muted ? 1 : 0),
+      set: (i) => {
+        const was = settings.muted;
+        settings.muted = i === 1;
+        audio.setMuted(settings.muted);
+        saveSettings(settings);
+        reportMute(was);
+      },
+    },
+    {
+      type: 'slider',
+      label: 'Sound',
+      get: () => settings.sfx,
+      set: (v) => {
+        const was = volumes();
+        settings.sfx = v;
+        audio.setVolumes(settings.sfx, settings.music);
+        saveSettings(settings);
+        reportVolume(was);
+      },
+    },
+    {
+      type: 'slider',
+      label: 'Music',
+      get: () => settings.music,
+      set: (v) => {
+        const was = volumes();
+        settings.music = v;
+        audio.setVolumes(settings.sfx, settings.music);
+        saveSettings(settings);
+        reportVolume(was);
+      },
+    },
+    {
+      type: 'choice',
+      label: 'Graphics',
+      options: THEMES.map((t) => THEME_NAMES[t]),
+      get: () => THEMES.indexOf(settings.theme),
+      set: (i) => {
+        const was = settings.theme;
+        settings.theme = THEMES[i];
+        saveSettings(settings);
+        applyTheme();
+        reportSetting('theme', was, settings.theme, { type: 'theme', theme: settings.theme });
+      },
+    },
+    { type: 'button', label: 'Toggle fullscreen', keyLabel: 'F', action: toggleFullscreen },
+  ];
+}
+
+/** `inGame`: opened from the pause menu, where it changes the game going on too. */
 function showOptions(back: () => void, inGame = false) {
   menu.show({
     title: 'Options',
-    items: [
-      {
-        type: 'choice',
-        label: 'Audio',
-        options: ['On', 'Muted'],
-        get: () => (settings.muted ? 1 : 0),
-        set: (i) => {
-          const was = settings.muted;
-          settings.muted = i === 1;
-          audio.setMuted(settings.muted);
-          saveSettings(settings);
-          reportMute(was);
-        },
-      },
-      {
-        type: 'slider',
-        label: 'Sound',
-        get: () => settings.sfx,
-        set: (v) => {
-          const was = volumes();
-          settings.sfx = v;
-          audio.setVolumes(settings.sfx, settings.music);
-          saveSettings(settings);
-          reportVolume(was);
-        },
-      },
-      {
-        type: 'slider',
-        label: 'Music',
-        get: () => settings.music,
-        set: (v) => {
-          const was = volumes();
-          settings.music = v;
-          audio.setVolumes(settings.sfx, settings.music);
-          saveSettings(settings);
-          reportVolume(was);
-        },
-      },
-      {
-        type: 'choice',
-        label: 'Graphics',
-        options: THEMES.map((t) => THEME_NAMES[t]),
-        get: () => THEMES.indexOf(settings.theme),
-        set: (i) => {
-          const was = settings.theme;
-          settings.theme = THEMES[i];
-          saveSettings(settings);
-          applyTheme();
-          reportSetting('theme', was, settings.theme, { type: 'theme', theme: settings.theme });
-        },
-      },
-      ...(inGame ? [rotationChoice()] : []),
-      ...(inGame && game?.type !== 'versus' && !isCoarse ? [vimKeysChoice()] : []),
-      // The on-screen controls only appear on touch screens, so only they get these settings.
-      ...(isCoarse
-        ? [
-            {
-              type: 'choice' as const,
-              label: 'Touch controls',
-              options: ['Joystick', 'Buttons'],
-              get: () => TOUCH_CONTROLS.indexOf(settings.touchControls),
-              set: (i: number) => {
-                settings.touchControls = TOUCH_CONTROLS[i];
-                saveSettings(settings);
-                applyTouchLayout();
-              },
-            },
-            {
-              type: 'choice' as const,
-              label: 'Move with',
-              options: ['Left hand', 'Right hand'],
-              get: () => MOVE_SIDES.indexOf(settings.moveSide),
-              set: (i: number) => {
-                settings.moveSide = MOVE_SIDES[i];
-                saveSettings(settings);
-                applyTouchLayout();
-              },
-            },
-          ]
-        : []),
-      { type: 'button', label: 'Toggle fullscreen', keyLabel: 'F', action: toggleFullscreen },
-    ],
+    className: 'tight',
+    items: optionItems(inGame),
     footer: 'M mutes sound at any time.',
     onBack: back,
     backButton: true,
