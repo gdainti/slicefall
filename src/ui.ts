@@ -3,6 +3,8 @@ import type { Sfx } from './audio';
 export interface ChoiceItem {
   type: 'choice';
   label: string;
+  /** A few words under the label saying what the setting does. */
+  note?: string;
   options: string[];
   get: () => number;
   set: (i: number) => void;
@@ -54,6 +56,8 @@ export class Menu {
   private screen: Screen | null = null;
   private index = 0;
   private pointer: { x: number; y: number } | null = null;
+  /** A screen just shown starts at its top; drawing it again keeps where it was scrolled to. */
+  private fresh = true;
 
   constructor(
     private root: HTMLElement,
@@ -89,6 +93,7 @@ export class Menu {
     this.screen = screen;
     this.index = screen.initial ?? 0;
     this.root.hidden = false;
+    this.fresh = true;
     this.render();
   }
 
@@ -192,13 +197,16 @@ export class Menu {
           const opts = it.options
             .map((o, j) => `<button class="opt${j === cur ? ' on' : ''}" data-i="${i}" data-o="${j}">${esc(o)}</button>`)
             .join('');
-          return `<div class="item choice${sel}" data-i="${i}"><span class="lbl">${esc(it.label)}</span><span class="opts">${opts}</span></div>`;
+          return `<div class="item choice${sel}" data-i="${i}"><span class="lbl">${esc(it.label)}${it.note ? `<span class="note">${esc(it.note)}</span>` : ''}</span><span class="opts">${opts}</span></div>`;
         }
         const v = it.get();
         return `<div class="item slider${sel}" data-i="${i}"><span class="lbl">${esc(it.label)}</span><span class="bar" data-i="${i}"><span class="fill" style="width:${v * 100}%"></span></span><span class="val">${Math.round(v * 10)}</span></div>`;
       })
       .join('');
-    const extra = s.html ? `<div class="extra">${s.html()}</div>` : '';
+    const scrolled = this.fresh ? 0 : (this.root.querySelector('.menu')?.scrollTop ?? 0);
+    this.fresh = false;
+    const html = s.html?.();
+    const extra = html ? `<div class="extra">${html}</div>` : '';
     this.root.innerHTML = `
       <div class="menu ${s.className ?? ''}">
         ${s.backButton && s.onBack ? '<button class="back" aria-label="Back">‹ Back<span class="kbd">Esc</span></button>' : ''}
@@ -215,6 +223,13 @@ export class Menu {
         ${s.htmlFirst ? '' : extra}
         ${s.footer ? `<p class="footer">${s.footer}</p>` : ''}
       </div>`;
+
+    // A panel too long for the screen stays where it was, and the selected row is brought into sight
+    const panel = this.root.querySelector<HTMLElement>('.menu');
+    if (panel && panel.scrollHeight > panel.clientHeight) {
+      panel.scrollTop = scrolled;
+      panel.querySelector('.item.sel')?.scrollIntoView({ block: 'nearest' });
+    }
 
     this.root.querySelectorAll<HTMLButtonElement>('button.btn').forEach((el) => {
       el.addEventListener('click', () => {
