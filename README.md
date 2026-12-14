@@ -345,6 +345,9 @@ H J K L the arrows for 1 player (Cut and Online): H L move, J pushes down, K is 
 during play, as ↑ doesn't). In menus they move around like the arrows. Rotation stays on Z X and
 hold on C or Shift; arrows and A D S keep working. Versus keys don't change.
 
+The track can be changed during a game too: Options in the pause menu has a Track row, next to the
+volumes. It plays while Options is open, so it can be heard before going back to the game.
+
 Hotkeys (all modes; Online has no pause, so there P / Esc / Enter ask whether to leave):
 
 | Key              | Does |
