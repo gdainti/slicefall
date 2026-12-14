@@ -418,17 +418,7 @@ function modeScreen(focus?: number) {
         saveSettings(settings);
       },
     },
-    {
-      type: 'choice',
-      label: 'Music',
-      options: [...TRACKS.map((t) => t.name), 'Off'],
-      get: () => (settings.track < 0 ? TRACKS.length : settings.track),
-      set: (i) => {
-        settings.track = i >= TRACKS.length ? -1 : i;
-        saveSettings(settings);
-        startMusic();
-      },
-    },
+    trackChoice('Music'),
     { type: 'button', label: 'Start', action: () => (settings.mode === 'online' ? showOnline() : startGame()), primary: true },
   ];
   menu.show({
@@ -490,9 +480,29 @@ function vimKeysChoice(): ChoiceItem {
 }
 
 /**
+ * Which track plays, or none. On the Game type screen it plays at once. From the pause menu
+ * (Options) it plays while Options is open, to be heard, and goes quiet again with the pause menu;
+ * in a Versus countdown it waits for the game to start, as the music does.
+ */
+function trackChoice(label: string): ChoiceItem {
+  return {
+    type: 'choice',
+    label,
+    options: [...TRACKS.map((t) => t.name), 'Off'],
+    get: () => (settings.track < 0 ? TRACKS.length : settings.track),
+    set: (i) => {
+      settings.track = i >= TRACKS.length ? -1 : i;
+      saveSettings(settings);
+      if (game && game.type !== 'single' && game.phase === 'countdown') return;
+      startMusic();
+    },
+  };
+}
+
+/**
  * The settings that aren't picked for a game on the Game type screen: sound, graphics, touch
- * controls. `inGame`: opened from the pause menu, so Rotation and Vim keys are here too, for the
- * game going on.
+ * controls. `inGame`: opened from the pause menu, so Rotation, Vim keys and Track are here too, for
+ * the game going on.
  */
 function optionItems(inGame: boolean): Item[] {
   return [
@@ -561,6 +571,8 @@ function optionItems(inGame: boolean): Item[] {
         reportVolume(was);
       },
     },
+    // 'Music' is the volume above, so the choice of track gets its own name here
+    ...(inGame ? [trackChoice('Track')] : []),
     {
       type: 'choice',
       label: 'Graphics',
@@ -1170,11 +1182,16 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('pointerdown', () => audio.unlock());
 // Online games don't pause: they keep going in the background (see advance())
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && game?.type !== 'online') pause();
+  if (document.hidden) away();
 });
-window.addEventListener('blur', () => {
-  if (game?.type !== 'online') pause();
-});
+window.addEventListener('blur', away);
+
+/** The page lost focus or went out of sight: pause, and hush a track being tried out in Options. */
+function away() {
+  if (game?.type === 'online') return;
+  if (state === 'paused') audio.pauseMusic();
+  else pause();
+}
 
 // Closing the page (or navigating away) with a game still going
 window.addEventListener('pagehide', () => reportLeave('page'));
