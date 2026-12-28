@@ -287,7 +287,7 @@ describe('game log', () => {
     const g = played({ score: 612, tSpins: 4, tSpinPoints: 112 });
     const id = db.addGame(g, at);
     const s = db.add(claim({ name: 'ANN', session: g.session }), at);
-    assert.deepEqual(s, { id: s!.id, mode: 'cut', name: 'ANN', score: 612 });
+    assert.deepEqual(s, { id: s!.id, mode: 'cut', name: 'ANN', player: null, score: 612 });
     assert.deepEqual(
       db.board('cut', null, 10).map((e) => [e.name, e.score, e.lines, e.pieces]),
       [['ANN', 612, 4, 12]],
@@ -571,6 +571,8 @@ describe('http', () => {
   const db = new ScoreDb(':memory:');
   let base = '';
   let server: ReturnType<typeof createApp>;
+  /** What the server posted to the events chat */
+  const sent: string[] = [];
   /** The server's clock, unix ms: moved forward to let games take their time. */
   let clock = Date.parse('2026-11-18T12:00:00Z');
 
@@ -588,6 +590,7 @@ describe('http', () => {
       statsPassword: 'hunter2',
       statsRateLimit: { max: 2, windowMs: 60_000 },
       now: () => new Date(clock),
+      notify: async (text) => void sent.push(text),
     });
     await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -694,8 +697,10 @@ describe('http', () => {
   });
 
   test('a score goes in and comes back on both boards', async () => {
-    const r = await scoreGame(' zed ');
+    sent.length = 0;
+    const r = await scoreGame(' zed ', '10.0.0.1', { player: 'f'.repeat(32) });
     assert.equal(r.status, 201);
+    assert.deepEqual(sent, ['🏆 ZED (ffffff) submitted 500 points: ZED is #1 this week, #1 all time']);
     const body = (await r.json()) as Boards;
     assert.equal(body.name, 'ZED');
     assert.equal(body.weekRank, 1);

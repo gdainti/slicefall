@@ -5,7 +5,7 @@ import { extname, join, relative } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import type { Duplex } from 'node:stream';
 import type { ScoreDb } from './db.ts';
-import { eventMessage, validateEvent } from './events.ts';
+import { eventMessage, scoreMessage, validateEvent } from './events.ts';
 import { type MatchOptions, Matches } from './match.ts';
 import { type Notify, silent } from './notifier.ts';
 import { MODES, type Mode, PLAYER_ID, SESSION_SLACK_MS, validate, validateGame, weekStart } from './scores.ts';
@@ -334,11 +334,14 @@ export function createApp(opts: AppOptions): AppServer {
       const s = db.add(checked.value, at);
       if (!s) return json(res, 400, { error: 'no logged game with that session to score' });
       console.log(`[score] ${s.mode} ${s.name} ${s.score}`);
+      const weekRank = db.rank(s.mode, s.name, weekStart(at));
+      const allTimeRank = db.rank(s.mode, s.name, null);
+      void notify(scoreMessage(s, weekRank, allTimeRank)); // not awaited, like the events
       return json(res, 201, {
         id: s.id,
         name: s.name,
-        weekRank: db.rank(s.mode, s.name, weekStart(at)),
-        allTimeRank: db.rank(s.mode, s.name, null),
+        weekRank,
+        allTimeRank,
         ...boards(s.mode),
       });
     }

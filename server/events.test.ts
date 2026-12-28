@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { after, before, describe, test } from 'node:test';
 import { createApp } from './app.ts';
 import { ScoreDb } from './db.ts';
-import { eventMessage, validateEvent } from './events.ts';
+import { eventMessage, scoreMessage, validateEvent } from './events.ts';
 import { createNotifier, notifierFromEnv, silent } from './notifier.ts';
 
 const PLAYER = 'a1b2c3d4e5f60718293a4b5c6d7e8f90';
@@ -91,6 +91,21 @@ describe('event messages', () => {
       ['volume over 100', { type: 'volume', sfx: 101, music: 0, player: PLAYER }],
     ];
     for (const [why, body] of cases) assert.equal(validateEvent(body).ok, false, why);
+  });
+});
+
+describe('scoreMessage', () => {
+  test('names the player with their id and the ranks of the name', () => {
+    assert.equal(
+      scoreMessage({ name: 'ANN', player: PLAYER, score: 1234 }, 3, 12),
+      '🏆 ANN (a1b2c3) submitted 1234 points: ANN is #3 this week, #12 all time',
+    );
+    assert.equal(scoreMessage({ name: 'ANN', player: null, score: 50 }, 1, null), '🏆 ANN submitted 50 points: ANN is #1 this week, - all time');
+  });
+
+  test('a skipped name shows as the guest who played, without ranks', () => {
+    assert.equal(scoreMessage({ name: 'INCOGNITO', player: PLAYER, score: 700 }, 1, 1), '🏆 guest a1b2c3 submitted 700 points as INCOGNITO');
+    assert.equal(scoreMessage({ name: 'INCOGNITO', player: null, score: 700 }, 1, 1), '🏆 guest submitted 700 points as INCOGNITO');
   });
 });
 

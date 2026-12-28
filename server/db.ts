@@ -171,6 +171,8 @@ export interface StoredScore {
   id: number;
   mode: Mode;
   name: string;
+  /** The id of the browser that played the game; null from older clients */
+  player: string | null;
   score: number;
 }
 
@@ -311,7 +313,7 @@ export class ScoreDb {
           .run(g.player, s.name, at.getTime(), at.getTime());
       }
       this.sql.exec('COMMIT');
-      return { id, mode: g.mode, name: s.name, score: g.score };
+      return { id, mode: g.mode, name: s.name, player: g.player, score: g.score };
     } catch (e) {
       this.sql.exec('ROLLBACK');
       throw e;
