@@ -4,7 +4,7 @@
 // endpoint can't be used to post anything else to the chat. The owner's own play is filtered out
 // in the browser (src/events.ts), which knows the name it plays under.
 
-import { normalizeName, PLAYER_ID } from './scores.ts';
+import { ANON, normalizeName, PLAYER_ID } from './scores.ts';
 
 export const THEMES = ['modern', 'retro'] as const;
 export type Theme = (typeof THEMES)[number];
@@ -139,9 +139,19 @@ const LEAVE_WORDS: Record<LeaveVia, string> = {
 
 const THEME_NAMES: Record<Theme, string> = { modern: 'Modern', retro: 'Retro' };
 
-/** The events-chat line for a report. Guests show as the start of their browser's random id. */
+/**
+ * Who a chat line is about. Every player shows with the start of their browser's random id, named
+ * or not, so a name can be told apart from a guest it played as (or another browser using it).
+ */
+function playerLabel(name: string | null, player: string | null): string {
+  if (!player) return name ?? 'guest';
+  const id = player.slice(0, 6);
+  return name ? `${name} (${id})` : `guest ${id}`;
+}
+
+/** The events-chat line for a report. */
 export function eventMessage({ event: e, name, player }: Reported): string {
-  const who = name ?? `guest ${player.slice(0, 6)}`;
+  const who = playerLabel(name, player);
   switch (e.type) {
     case 'start':
       if (e.mode === 'online') return `🌐 ${who} started Online Versus round ${e.round} as ${e.host ? 'host' : 'guest'}`;
@@ -173,4 +183,14 @@ export function eventMessage({ event: e, name, player }: Reported): string {
     case 'volume':
       return `🎚 ${who} set the volume: sound ${e.sfx}%, music ${e.music}%`;
   }
+}
+
+/**
+ * The events-chat line for a score put on the leaderboard. The ranks are the name's, by its best
+ * score, as the game shows them. INCOGNITO is everyone's shared row, so it gets no ranks.
+ */
+export function scoreMessage(s: { name: string; player: string | null; score: number }, weekRank: number | null, allTimeRank: number | null): string {
+  if (s.name === ANON) return `🏆 ${playerLabel(null, s.player)} submitted ${s.score} points as ${ANON}`;
+  const rank = (r: number | null) => (r === null ? '-' : `#${r}`);
+  return `🏆 ${playerLabel(s.name, s.player)} submitted ${s.score} points: ${s.name} is ${rank(weekRank)} this week, ${rank(allTimeRank)} all time`;
 }

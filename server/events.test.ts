@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { after, before, describe, test } from 'node:test';
 import { createApp } from './app.ts';
 import { ScoreDb } from './db.ts';
-import { eventMessage, validateEvent } from './events.ts';
+import { eventMessage, scoreMessage, validateEvent } from './events.ts';
 import { createNotifier, notifierFromEnv, silent } from './notifier.ts';
 
 const PLAYER = 'a1b2c3d4e5f60718293a4b5c6d7e8f90';
@@ -17,59 +17,59 @@ const line = (body: Record<string, unknown>) => {
 
 describe('event messages', () => {
   test('name the player, or the start of their id as a guest', () => {
-    assert.equal(line({ type: 'start', mode: 'cut', name: 'ann' }), '🎮 ANN started a Cut game');
+    assert.equal(line({ type: 'start', mode: 'cut', name: 'ann' }), '🎮 ANN (a1b2c3) started a Cut game');
     assert.equal(line({ type: 'start', mode: 'cut' }), '🎮 guest a1b2c3 started a Cut game');
     // A name the leaderboard wouldn't take is dropped, not refused
     assert.equal(line({ type: 'start', mode: 'cut', name: '<b>x</b>' }), '🎮 guest a1b2c3 started a Cut game');
   });
 
   test('games started', () => {
-    assert.equal(line({ type: 'start', mode: 'versus', name: 'ANN' }), '⚔️ ANN started a Versus game (two players, one device)');
-    assert.equal(line({ type: 'start', mode: 'online', host: false, round: 2, name: 'ANN' }), '🌐 ANN started Online Versus round 2 as guest');
+    assert.equal(line({ type: 'start', mode: 'versus', name: 'ANN' }), '⚔️ ANN (a1b2c3) started a Versus game (two players, one device)');
+    assert.equal(line({ type: 'start', mode: 'online', host: false, round: 2, name: 'ANN' }), '🌐 ANN (a1b2c3) started Online Versus round 2 as guest');
   });
 
   test('games finished, with the score', () => {
     assert.equal(
       line({ type: 'finish', mode: 'cut', score: 1234, lines: 12, level: 1, durationMs: 225_400, name: 'ANN' }),
-      '🏁 ANN finished a Cut game: 1234 points, 12 lines, level 1, 3:45',
+      '🏁 ANN (a1b2c3) finished a Cut game: 1234 points, 12 lines, level 1, 3:45',
     );
-    assert.equal(line({ type: 'finish', mode: 'versus', scores: [300, 900], name: 'ANN' }), "🏁 ANN's Versus game: Player 2 wins, 300 – 900");
-    assert.equal(line({ type: 'finish', mode: 'versus', scores: [5, 5], name: 'ANN' }), "🏁 ANN's Versus game: draw, 5 – 5");
-    assert.equal(line({ type: 'finish', mode: 'versus', scores: [300, 900], winner: 1, name: 'ANN' }), "🏁 ANN's Versus game: Player 1 wins, 300 – 900");
+    assert.equal(line({ type: 'finish', mode: 'versus', scores: [300, 900], name: 'ANN' }), "🏁 ANN (a1b2c3)'s Versus game: Player 2 wins, 300 – 900");
+    assert.equal(line({ type: 'finish', mode: 'versus', scores: [5, 5], name: 'ANN' }), "🏁 ANN (a1b2c3)'s Versus game: draw, 5 – 5");
+    assert.equal(line({ type: 'finish', mode: 'versus', scores: [300, 900], winner: 1, name: 'ANN' }), "🏁 ANN (a1b2c3)'s Versus game: Player 1 wins, 300 – 900");
     assert.equal(
       line({ type: 'finish', mode: 'online', host: true, round: 1, you: 800, them: 200, name: 'ANN' }),
-      '🏁 ANN won Online Versus round 1 as host: 800 – 200',
+      '🏁 ANN (a1b2c3) won Online Versus round 1 as host: 800 – 200',
     );
     assert.equal(
       line({ type: 'finish', mode: 'online', host: false, round: 2, you: 800, them: 200, win: false, name: 'ANN' }),
-      '🏁 ANN lost Online Versus round 2 as guest: 800 – 200',
+      '🏁 ANN (a1b2c3) lost Online Versus round 2 as guest: 800 – 200',
     );
   });
 
   test('games left mid-way', () => {
     assert.equal(
       line({ type: 'leave', via: 'page', mode: 'cut', score: 1234, lines: 12, level: 1, durationMs: 225_400, name: 'ANN' }),
-      '🚪 ANN closed the page during a Cut game: 1234 points, 12 lines, level 1, 3:45',
+      '🚪 ANN (a1b2c3) closed the page during a Cut game: 1234 points, 12 lines, level 1, 3:45',
     );
     assert.equal(
       line({ type: 'leave', via: 'menu', mode: 'versus', scores: [300, 900], name: 'ANN' }),
-      '🚪 ANN quit to the menu from a Versus game: 300 – 900',
+      '🚪 ANN (a1b2c3) quit to the menu from a Versus game: 300 – 900',
     );
     assert.equal(
       line({ type: 'leave', via: 'restart', mode: 'cut', score: 50, lines: 0, level: 0, durationMs: 9_000, name: 'ANN' }),
-      '🚪 ANN restarted, leaving a Cut game: 50 points, 0 lines, level 0, 0:09',
+      '🚪 ANN (a1b2c3) restarted, leaving a Cut game: 50 points, 0 lines, level 0, 0:09',
     );
     assert.equal(
       line({ type: 'leave', via: 'menu', mode: 'online', host: true, round: 3, you: 800, name: 'ANN' }),
-      '🚪 ANN quit to the menu from Online Versus round 3 as host: 800 points',
+      '🚪 ANN (a1b2c3) quit to the menu from Online Versus round 3 as host: 800 points',
     );
   });
 
   test('settings', () => {
-    assert.equal(line({ type: 'theme', theme: 'retro', name: 'ANN' }), '🎨 ANN switched to the Retro theme');
-    assert.equal(line({ type: 'sound', muted: true, name: 'ANN' }), '🔇 ANN muted the sound');
-    assert.equal(line({ type: 'sound', muted: false, name: 'ANN' }), '🔊 ANN turned the sound on');
-    assert.equal(line({ type: 'volume', sfx: 80, music: 0, name: 'ANN' }), '🎚 ANN set the volume: sound 80%, music 0%');
+    assert.equal(line({ type: 'theme', theme: 'retro', name: 'ANN' }), '🎨 ANN (a1b2c3) switched to the Retro theme');
+    assert.equal(line({ type: 'sound', muted: true, name: 'ANN' }), '🔇 ANN (a1b2c3) muted the sound');
+    assert.equal(line({ type: 'sound', muted: false, name: 'ANN' }), '🔊 ANN (a1b2c3) turned the sound on');
+    assert.equal(line({ type: 'volume', sfx: 80, music: 0, name: 'ANN' }), '🎚 ANN (a1b2c3) set the volume: sound 80%, music 0%');
   });
 
   test('refuse anything else', () => {
@@ -91,6 +91,21 @@ describe('event messages', () => {
       ['volume over 100', { type: 'volume', sfx: 101, music: 0, player: PLAYER }],
     ];
     for (const [why, body] of cases) assert.equal(validateEvent(body).ok, false, why);
+  });
+});
+
+describe('scoreMessage', () => {
+  test('names the player with their id and the ranks of the name', () => {
+    assert.equal(
+      scoreMessage({ name: 'ANN', player: PLAYER, score: 1234 }, 3, 12),
+      '🏆 ANN (a1b2c3) submitted 1234 points: ANN is #3 this week, #12 all time',
+    );
+    assert.equal(scoreMessage({ name: 'ANN', player: null, score: 50 }, 1, null), '🏆 ANN submitted 50 points: ANN is #1 this week, - all time');
+  });
+
+  test('a skipped name shows as the guest who played, without ranks', () => {
+    assert.equal(scoreMessage({ name: 'INCOGNITO', player: PLAYER, score: 700 }, 1, 1), '🏆 guest a1b2c3 submitted 700 points as INCOGNITO');
+    assert.equal(scoreMessage({ name: 'INCOGNITO', player: null, score: 700 }, 1, 1), '🏆 guest submitted 700 points as INCOGNITO');
   });
 });
 
@@ -127,7 +142,7 @@ describe('POST /api/events', () => {
   test('posts the message for a valid report', async () => {
     const r = await post({ type: 'start', mode: 'cut', name: 'ANN', player: PLAYER });
     assert.equal(r.status, 202);
-    assert.deepEqual(sent, ['🎮 ANN started a Cut game']);
+    assert.deepEqual(sent, ['🎮 ANN (a1b2c3) started a Cut game']);
   });
 
   test('refuses a bad report and posts nothing', async () => {
