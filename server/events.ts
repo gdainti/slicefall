@@ -139,9 +139,13 @@ const LEAVE_WORDS: Record<LeaveVia, string> = {
 
 const THEME_NAMES: Record<Theme, string> = { modern: 'Modern', retro: 'Retro' };
 
-/** The events-chat line for a report. Guests show as the start of their browser's random id. */
+/**
+ * The events-chat line for a report. Every player shows with the start of their browser's random
+ * id, named or not, so a name can be told apart from a guest it played as (or another browser using it).
+ */
 export function eventMessage({ event: e, name, player }: Reported): string {
-  const who = name ?? `guest ${player.slice(0, 6)}`;
+  const id = player.slice(0, 6);
+  const who = name ? `${name} (${id})` : `guest ${id}`;
   switch (e.type) {
     case 'start':
       if (e.mode === 'online') return `🌐 ${who} started Online Versus round ${e.round} as ${e.host ? 'host' : 'guest'}`;
