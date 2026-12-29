@@ -336,7 +336,8 @@ export function createApp(opts: AppOptions): AppServer {
       console.log(`[score] ${s.mode} ${s.name} ${s.score}`);
       const weekRank = db.rank(s.mode, s.name, weekStart(at));
       const allTimeRank = db.rank(s.mode, s.name, null);
-      void notify(scoreMessage(s, weekRank, allTimeRank)); // not awaited, like the events
+      const message = scoreMessage(s, weekRank, allTimeRank);
+      if (message) void notify(message); // not awaited, like the events
       return json(res, 201, {
         id: s.id,
         name: s.name,

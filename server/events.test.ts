@@ -107,6 +107,10 @@ describe('scoreMessage', () => {
     assert.equal(scoreMessage({ name: 'INCOGNITO', player: PLAYER, score: 700 }, 1, 1), '🏆 guest a1b2c3 submitted 700 points as INCOGNITO');
     assert.equal(scoreMessage({ name: 'INCOGNITO', player: null, score: 700 }, 1, 1), '🏆 guest submitted 700 points as INCOGNITO');
   });
+
+  test("the owner's scores are not posted", () => {
+    assert.equal(scoreMessage({ name: 'DEN', player: PLAYER, score: 9000 }, 1, 1), null);
+  });
 });
 
 describe('POST /api/events', () => {
