@@ -2,9 +2,13 @@
 //
 // The browser sends facts, never text: every message is written here from checked fields, so the
 // endpoint can't be used to post anything else to the chat. The owner's own play is filtered out
-// in the browser (src/events.ts), which knows the name it plays under.
+// in the browser (src/events.ts), which knows the name it plays under; their scores, which the
+// server posts itself, are filtered out here by the same name.
 
 import { ANON, normalizeName, PLAYER_ID } from './scores.ts';
+
+/** The owner's leaderboard name, as in src/events.ts: its scores are not posted to the chat. */
+export const OWNER = 'DEN';
 
 export const THEMES = ['modern', 'retro'] as const;
 export type Theme = (typeof THEMES)[number];
@@ -187,9 +191,11 @@ export function eventMessage({ event: e, name, player }: Reported): string {
 
 /**
  * The events-chat line for a score put on the leaderboard. The ranks are the name's, by its best
- * score, as the game shows them. INCOGNITO is everyone's shared row, so it gets no ranks.
+ * score, as the game shows them. INCOGNITO is everyone's shared row, so it gets no ranks. Null for
+ * the owner's own scores, which go unposted.
  */
-export function scoreMessage(s: { name: string; player: string | null; score: number }, weekRank: number | null, allTimeRank: number | null): string {
+export function scoreMessage(s: { name: string; player: string | null; score: number }, weekRank: number | null, allTimeRank: number | null): string | null {
+  if (s.name === OWNER) return null;
   if (s.name === ANON) return `🏆 ${playerLabel(null, s.player)} submitted ${s.score} points as ${ANON}`;
   const rank = (r: number | null) => (r === null ? '-' : `#${r}`);
   return `🏆 ${playerLabel(s.name, s.player)} submitted ${s.score} points: ${s.name} is ${rank(weekRank)} this week, ${rank(allTimeRank)} all time`;
